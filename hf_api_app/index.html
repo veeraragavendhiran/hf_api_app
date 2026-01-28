@@ -1,0 +1,84 @@
+<!DOCT<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hugging Face REST API App</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h1 { color: #2563EB; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        textarea { width: 100%; height: 100px; margin: 15px 0; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; resize: vertical; font-size: 16px; }
+        button { padding: 10px 20px; background-color: #2563EB; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; transition: background-color 0.3s; }
+        button:hover { background-color: #1E40AF; }
+        #result { margin-top: 25px; padding: 15px; border-radius: 5px; min-height: 50px; background-color: #f7f7f7; }
+        .positive { color: #059669; font-weight: bold; font-size: 1.2em; }
+        .negative { color: #DC2626; font-weight: bold; font-size: 1.2em; }
+    </style>
+</head>
+<body>
+    <h1>🤖 Hugging Face Sentiment Analyzer</h1>
+    <p>Model: `distilbert-base-uncased-finetuned-sst-2-english`</p>
+    
+    <label for="text-input">Enter Text for Analysis:</label>
+    <textarea id="text-input" placeholder="e.g., I love this guide, it is so helpful and easy to follow!"></textarea>
+    
+    <button onclick="analyzeSentiment()">Analyze Text via REST API</button>
+    
+    <h2>Analysis Result:</h2>
+    <div id="result">
+        <p>Awaiting input...</p>
+    </div>
+
+    <script>
+        // MUST match the host and port in app.py
+        const API_URL = 'http://127.0.0.1:5000/predict';
+
+        async function analyzeSentiment() {
+            const textInput = document.getElementById('text-input').value.trim();
+            const resultDiv = document.getElementById('result');
+            
+            if (!textInput) {
+                resultDiv.innerHTML = '<p style="color: red;">Please enter some text!</p>';
+                return;
+            }
+
+            resultDiv.innerHTML = '<p style="color: #2563EB;">Analyzing sentiment...</p>';
+
+            try {
+                // Send the POST request to the local API
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    // Send the text in the expected JSON format
+                    body: JSON.stringify({ text: textInput }) 
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                const label = data.label;
+                const score = (data.score * 100).toFixed(2); // Convert to percentage
+                
+                let sentimentClass = label === 'POSITIVE' ? 'positive' : 'negative';
+                
+                let output = `<p><strong>Sentiment:</strong> <span class="${sentimentClass}">${label}</span></p>`;
+                output += `<p><strong>Confidence Score:</strong> ${score}%</p>`;
+
+                resultDiv.innerHTML = output;
+
+            } catch (error) {
+                console.error('Connection Error:', error);
+                resultDiv.innerHTML = `
+                    <p style="color: red;">❌ Error: Could not connect to the backend server.</p>
+                    <p>Make sure 'app.py' is running in the terminal!</p>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
